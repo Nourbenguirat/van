@@ -13,7 +13,16 @@ const Contact = () => {
  
   try{
     const response=await axios.post("http://localhost:4100/api/contact",formData)
-     e.target.reset(); 
+    // show success to user
+    if(response.status===200){
+      const preview = response.data?.previewUrl;
+      if(preview){
+        alert("Message sent successfully! Preview: " + preview);
+      } else {
+        alert(response.data?.message || 'Message sent successfully!')
+      }
+      e.target.reset(); 
+    }
   }
   catch(err){
 

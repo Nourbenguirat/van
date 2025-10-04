@@ -5,7 +5,8 @@ const app=express()
 const path = require('path');
 const contactRoute =require("./routes/contactRoute.js");
 const cors=require('cors')
-const port =process.env.port
+// allow PORT (uppercase) or port (lowercase) from environment, fallback to 4100
+const port = process.env.PORT || process.env.port || 4100
 const connectDb=require('./config/connectDb')
 const productRoute = require('./routes/productRoutes')
 const userRoute=require('./routes/userRoutes')
