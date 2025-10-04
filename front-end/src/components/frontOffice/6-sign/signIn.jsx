@@ -1,0 +1,179 @@
+import React, { useState } from "react";
+import { useNavigate } from 'react-router-dom';
+import { postUserSignIn, fetchAccount } from '../../../api/userApi';
+import './signIn.css';
+import {  useDispatch } from 'react-redux';
+import { setAuth} from "../../../redux/userSlice";
+const isEmail = (mail) => /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i.test(mail);
+    
+const SignIn = ({ setShowLoginForm }) => {
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [rememberMe, setRememberMe] = useState(false);
+    const [emailError, setEmailError] = useState("");
+    const [passwordError, setPasswordError] = useState("");
+    const [formError, setFormError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const dispatch=useDispatch();
+    const navigate = useNavigate();
+    
+    const handleEmail = () => {
+        if (!email) {
+            setEmailError("Email is required");
+            return;
+        }
+        if (!isEmail(email)) {
+            setEmailError("Please enter a valid email address");
+            return;
+        }
+        setEmailError("");
+    };
+    
+    const handlePassword = () => {
+        if (!password) {
+            setPasswordError("Password is required");
+            return;
+        }
+        setPasswordError("");
+    };
+    
+    const submitLogin = async (values) => {
+  setIsSubmitting(true);
+  setFormError('');
+
+  try {
+    // Check if it's the admin credentials
+    if (values.email === 'khalilched@gmail.com' && values.password === 'khalil') {
+      // Create admin user object
+      const adminUser = {
+        id: 'admin-1',
+        name: 'Khalil',
+        email: 'khalilched@gmail.com',
+        role: 'admin'
+      };
+
+      // Create a fake token for admin
+      const adminToken = 'admin-token-' + Date.now();
+
+      // Dispatch setAuth with admin data
+      dispatch(setAuth({ user: adminUser, token: adminToken, rememberMe }));
+
+      setShowLoginForm(false);
+      navigate('/admin-dashboard');
+      return;
+    }
+
+    // Normal login flow for regular users
+    const res = await postUserSignIn(values);
+    console.log('res from sign innnnn', res);
+
+    const user = res.found;
+    if (!user) {
+      throw new Error('User data not found in response');
+    }
+
+    // Dispatch setAuth with rememberMe to handle storage in the reducer
+    dispatch(setAuth({ user, token: res.token, rememberMe }));
+
+    setShowLoginForm(false);
+
+    if (user.role === 'admin') {
+      navigate('/admin-dashboard');
+    } else {
+      navigate('/userZone');
+    }
+  } catch (error) {
+    console.error('Login error:', error);
+    setFormError(error.response?.data?.error || 'Invalid email or password. Please try again.');
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        
+        handleEmail();
+        handlePassword();
+        
+        if (emailError || passwordError || !email || !password) {
+            setFormError("Please fill in all fields correctly");
+            return;
+        }
+        
+        submitLogin({ email, password });
+    };
+    
+    return (
+        <form className="signin-form" onSubmit={handleSubmit}>
+            <div className="input-group">
+                <label htmlFor="email">Email</label>
+                <input
+                    id="email"
+                    className={`form-input ${emailError ? 'input-error' : ''}`}
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onBlur={handleEmail}
+                    onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (emailError) setEmailError("");
+                    }}
+                />
+                {emailError && <span className="error-text">{emailError}</span>}
+            </div>
+            
+            <div className="input-group">
+                <label htmlFor="password">Password</label>
+                <input
+                    id="password"
+                    className={`form-input ${passwordError ? 'input-error' : ''}`}
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onBlur={handlePassword}
+                    onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (passwordError) setPasswordError("");
+                    }}
+                />
+                {passwordError && <span className="error-text">{passwordError}</span>}
+            </div>
+            
+            <div className="form-options">
+                <label className="checkbox-label">
+                    <input 
+                        type="checkbox" 
+                        checked={rememberMe}
+                        onChange={() => setRememberMe(!rememberMe)}
+                    />
+                    <span className="checkmark"></span>
+                    Remember me
+                </label>
+                <a href="#" className="forgot-link">Forgot password?</a>
+            </div>
+            
+            {formError && (
+                <div className="form-error">
+                    {formError}
+                </div>
+            )}
+            
+            <button 
+                type="submit" 
+                className={`submit-button ${isSubmitting ? 'submitting' : ''}`}
+                disabled={isSubmitting}
+            >
+                {isSubmitting ? (
+                    <>
+                        <span className="spinner"></span>
+                        Signing In...
+                    </>
+                ) : (
+                    'Sign In'
+                )}
+            </button>
+        </form>
+    );
+};
+
+export default SignIn;
